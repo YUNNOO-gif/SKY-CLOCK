@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<link rel="manifest" href="manifest.json">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sky Clock">
+<meta name="theme-color" content="#171717">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕒</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%23171717' width='180' height='180' rx='40'/><text x='90' y='110' font-size='80' text-anchor='middle' fill='white'>🕒</text></svg>">
+<title>Sky Clock</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html, body {
+  width: 100%;
+  min-height: 100vh;
+  max-width: 100%;
+  overflow-x: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+:root {
+  --bg-main: #171717; --bg-card: #272729; --bg-row: #1e1e20;
+  --bg-preference: #222224;
+  --text-main: #ffffff; --text-light: #9a9aa2;
+  --accent: #5ac8fa; --success: #34c759; --success-dark: #2a9f52; --border: #3a3a3c;
+  --gap-xs: 3px; --gap-sm: 6px; --gap-md: 10px; --gap-lg: 14px;
+  --pad-xs: 6px; --pad-sm: 10px; --pad-md: 12px; --pad-lg: 16px;
+}
+.theme-light {
+  --bg-main: #f2f2f7; --bg-card: #e5e5ea; --bg-row: #ffffff;
+  --bg-preference: #e5e5ea;
+  --text-main: #1c1c1e; --text-light: #66666a;
+  --accent: #ff8899; --success: #34c759; --success-dark: #2a9f52; --border: #d1d1d6;
+}
+.theme-nature {
+  --bg-main: #1a2925; --bg-card: #36524b; --bg-row: #243833;
+  --bg-preference: #2c443e;
+  --text-main: #ffffff; --text-light: #a0c4b8;
+  --accent: #44b8a1; --success: #5dd9b0; --success-dark: #4ab28a; --border: #2d453f;
+}
+.theme-dreamy {
+  --bg-main: #221c33; --bg-card: #4a4068; --bg-row: #302848;
+  --bg-preference: #3c3456;
+  --text-main: #f0e6ff; --text-light: #b8a4d4;
+  --accent: #a87dc2; --success: #c79aff; --success-dark: #a67bcc; --border: #3a3252;
+}
+.theme-ocean {
+  --bg-main: #e0f0fa; --bg-card: #b8d4ec; --bg-row: #c8e0f2;
+  --bg-preference: #c0d8f0;
+  --text-main: #112233; --text-light: #557799;
+  --accent: #0071bc; --success: #008855; --success-dark: #006644; --border: #a0c8e0;
+}
+.theme-dark {
+  --bg-main: #171717; --bg-card: #272729; --bg-row: #1e1e20;
+  --bg-preference: #222224;
+  --text-main: #ffffff; --text-light: #9a9aa2;
+  --accent: #5ac8fa; --success: #34c759; --success-dark: #2a9f52; --border: #3a3a3c;
+}
+.theme-synthwave {
+  --bg-main: #150a1a; --bg-card: #401c48; --bg-row: #221027;
+  --bg-preference: #301638;
+  --text-main: #ffd8f0; --text-light: #9977aa;
+  --accent: #b82260; --success: #ff4499; --success-dark: #cc3377; --border: #2b1430;
+}
+body {background: var(--bg-main); color: var(--text-main);}
+
+:root {
+  --s-1: clamp(10px, 2vw, 13px);
+  --s-2: clamp(11px, 2.2vw, 14px);
+  --s-3: clamp(12px, 2.6vw, 16px);
+  --s-4: clamp(14px, 3vw, 18px);
+  --s-5: clamp(16px, 3.5vw, 22px);
+  --s-6: clamp(22px, 5vw, 32px);
+  --clock: clamp(26px, 6.5vw, 38px);
+  --row-h: clamp(62px, 12vw, 78px);
+}
+
+@keyframes bellRing {
+  0% { transform: rotate(0deg); }
+  10% { transform: rotate(15deg); }
+  20% { transform: rotate(-10deg); }
+  30% { transform: rotate(15deg); }
+  40% { transform: rotate(-5deg); }
+  50% { transform: rotate(10deg); }
+  60% { transform: rotate(0deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes pingWave {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+.page-header {
+  position: sticky; top: 0; left: 0; right: 0;
+  background: var(--bg-main); z-index: 99;
+  padding: var(--pad-md) var(--pad-lg); padding-top: max(var(--pad-md), env(safe-area-inset-top));
+  display: flex; justify-content: center; align-items: center; min-height: 54px;
+}
+.page-header h1 {font-size: var(--s-6); font-weight: 700; letter-spacing: -0.4px; line-height: 1;}
+.header-actions {
+  position: absolute; right: var(--pad-lg);
+  display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; font-size: var(--s-5); cursor: pointer; line-height: 1;
+}
+
+.time-row {
+  display: grid; grid-template-columns: 1fr 1fr;
+  padding: var(--pad-md) var(--pad-lg); width: 100%; gap: var(--gap-md);
+}
+.time-col {
+  text-align: center; padding: var(--pad-md); border-radius: 10px; background: var(--bg-card);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-xs);
+  min-height: 78px;
+}
+.time-label {font-size: var(--s-2); color: var(--text-light); margin: 0; line-height: 1;}
+.time-value {font-size: var(--clock); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.6px; line-height: 1; margin: 0;}
+
+.table-head {
+  display: grid; grid-template-columns: 36px 2fr 1.5fr 1.5fr 36px;
+  padding: var(--pad-xs) var(--pad-lg); font-size: var(--s-1); font-weight: 600;
+  width: 100%; gap: 0; color: var(--text-light); align-items: center; min-height: 36px;
+}
+.section-title {
+  padding: var(--pad-sm); font-size: var(--s-3); font-weight: 600;
+  color: var(--text-light); background: var(--bg-card); margin: 1px 0;
+  width: 100%; text-align: center; line-height: 1;
+}
+.event-item {
+  display: grid; grid-template-columns: 36px 2fr 1.5fr 1.5fr 36px;
+  gap: 0; align-items: center; padding: var(--pad-xs) var(--pad-lg);
+  background: var(--bg-row); margin: 1px 0; min-height: var(--row-h);
+  width: 100%; overflow: hidden;
+}
+.star {
+  font-size: var(--s-4); color: var(--text-light); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; line-height: 1;
+}
+.star.active {color: #ffd60a;}
+.event-name {font-size: var(--s-3); font-weight: 600; line-height: 1.25; margin: 0 0 1px 0; padding: 0;}
+.event-sub {font-size: var(--s-1); color: var(--accent); line-height: 1.25; margin: 0; padding: 0;}
+.next-time {
+  font-size: var(--s-1); font-weight: 500; text-align: center; line-height: 1.35;
+  font-variant-numeric: tabular-nums; padding: 0 3px; word-break: break-word;
+}
+.remaining {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  font-size: var(--s-1); font-weight: 600; font-variant-numeric: tabular-nums;
+  padding: 0 3px; line-height: 1.35;
+  flex-wrap: wrap;
+}
+.remaining-text {color: var(--text-main); line-height: 1;}
+.remaining-text.active {color: var(--success-dark); font-weight: 700; font-size: calc(var(--s-1) * 1.2); letter-spacing: 0.3px;}
+.current-badge {
+  background: var(--success); color: #fff; font-size: clamp(12px, 2.5vw, 15px); font-weight: 700;
+  padding: 5px 12px; border-radius: 20px; text-transform: lowercase; letter-spacing: 0.2px;
+  display: none; line-height: 1; flex-shrink: 0;
+}
+.bell-icon {font-size: clamp(16px, 3.5vw, 20px); opacity: 0.85; display: none; flex-shrink: 0;}
+
+.bell-wrapper {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 100%;
+}
+.bell {
+  font-size: var(--s-4); color: var(--text-light); cursor: pointer;
+  line-height: 1; transition: all 0.2s ease; transform-origin: top center;
+}
+.bell.active {
+  color: var(--accent);
+  animation: bellRing 2.5s ease-in-out infinite;
+}
+.bell.active::before {
+  content: '';
+  position: absolute; inset: 0; border-radius: 50%;
+  background: var(--accent); opacity: 0.2;
+  animation: pingWave 2.5s ease-out infinite;
+}
+
+.settings-overlay {
+  position: fixed; inset: 0; background: var(--bg-main); z-index: 999;
+  padding: max(var(--pad-md), env(safe-area-inset-top)) var(--pad-lg) env(safe-area-inset-bottom);
+  display: none; flex-direction: column; width: 100%; overflow-y: auto;
+}
+.settings-header {
+  display: flex; justify-content: center; align-items: center;
+  position: relative; padding: var(--pad-md) 0; min-height: 54px;
+}
+.settings-header h2 {font-size: var(--s-5); font-weight: 700; line-height: 1;}
+.close-btn {
+  position: absolute; right: var(--pad-lg); font-size: var(--s-5); font-weight: 300; cursor: pointer;
+  width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; line-height: 1;
+}
+
+.preferences-title {
+  font-size: clamp(20px, 4.5vw, 28px); font-weight: 700; margin: var(--pad-md) 0; width: 100%;
+}
+.preferences-card {
+  background: var(--bg-preference); border-radius: 16px; width: 100%; max-width: 520px;
+  align-self: center; overflow: hidden; margin-bottom: var(--pad-lg);
+}
+.preference-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px var(--pad-md); font-size: clamp(17px, 3.8vw, 20px);
+  border-bottom: 1px solid #3a3a3c50; cursor: pointer;
+}
+.preference-row:last-child {border-bottom: none;}
+.pref-label {color: var(--text-main);}
+.pref-value {color: var(--text-light); display: flex; align-items: center; gap: 6px;}
+.pref-arrow {font-size: clamp(14px, 3vw, 18px); opacity: 0.6;}
+
+.toggle-switch {
+  position: relative; width: 52px; height: 30px; background: var(--text-light);
+  border-radius: 15px; transition: background 0.2s ease; cursor: pointer;
+}
+.toggle-switch.active {background: var(--accent);}
+.toggle-switch::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 26px; height: 26px;
+  background: #fff; border-radius: 50%; transition: transform 0.2s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.toggle-switch.active::after {transform: translateX(22px);}
+
+.settings-subtitle {font-size: var(--s-3); font-weight: 600; margin: var(--pad-md) 0; width: 100%; line-height: 1;}
+.theme-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap-md);
+  padding: var(--pad-md); background: var(--bg-card); border-radius: 16px; margin-bottom: var(--pad-lg);
+  width: 100%; max-width: 480px; align-self: center;
+}
+.theme-card {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: var(--pad-sm) var(--pad-xs); border-radius: 12px; border: 2px solid transparent;
+  cursor: pointer; min-height: clamp(75px, 17vw, 95px); width: 100%; gap: var(--gap-xs);
+}
+.theme-card.active {border-color: var(--accent);}
+.theme-dot {width: clamp(34px, 7.5vw, 44px); height: clamp(34px, 7.5vw, 44px); border-radius: 50%;}
+.theme-name {font-size: var(--s-2); font-weight: 500; white-space: nowrap; line-height: 1;}
+
+/* ===== WIDGET PREVIEW PANEL ===== */
+.widget-modal {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 1000;
+  display: none; flex-direction: column; padding: max(40px, env(safe-area-inset-top)) 20px 20px;
+  overflow-y: auto; gap: 20px;
+}
+.widget-modal-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 10px;
+}
+.widget-modal-header h3 {font-size: 22px; font-weight: 700; color: #fff;}
+.widget-close {font-size: 28px; color: #888; cursor: pointer; padding: 8px;}
+.widget-preview-container {
+  display: flex; flex-direction: column; gap: 20px; align-items: center;
+}
+/* Live Widget Style - Fully Synced */
+.live-widget {
+  width: 100%; max-width: 340px; min-height: 150px;
+  border-radius: 24px; padding: 18px; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #2a2a72 0%, #009ffd 100%);
+  color: #fff; font-family: inherit; box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+}
+.live-widget::before {
+  content: ''; position: absolute; inset: 0;
+  background: rgba(0,0,0,0.25); backdrop-filter: blur(2px);
+}
+.widget-content {position: relative; z-index: 2; display: flex; flex-direction: column; gap: 10px;}
+.widget-time-row {display: flex; justify-content: space-between; align-items: center;}
+.widget-time-block {text-align: center;}
+.widget-time-label {font-size: 11px; opacity: 0.8; margin-bottom: 2px;}
+.widget-time-value {font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums;}
+.widget-event-title {font-size: 12px; opacity: 0.9; margin-top: 6px;}
+.widget-event-list {font-size: 13px; font-weight: 600; line-height: 1.5;}
+.widget-guide-note {
+  margin-top: 10px; padding: 12px; background: rgba(255,255,255,0.1);
+  border-radius: 12px; font-size: 12px; color: #ddd; line-height: 1.6; text-align: center;
+}
+
+@media (min-width: 768px) {
+  :root {--pad-lg: 28px;}
+  .theme-grid {max-width: 580px;}
+  .table-head, .event-item {grid-template-columns: 44px 2fr 1.5fr 1.5fr 44px;}
+}
+</style>
+</head>
+<body class="theme-dark">
+
+<div class="page-header">
+  <h1>Sky Clock</h1>
+  <div class="header-actions" onclick="openSettings()">☰</div>
+</div>
+
+<div class="time-row">
+  <div class="time-col">
+    <div class="time-label">Sky Time</div>
+    <div class="time-value" id="sky-time">--:--:--</div>
+  </div>
+  <div class="time-col">
+    <div class="time-label">Local Time</div>
+    <div class="time-value" id="local-time">--:--:--</div>
+  </div>
+</div>
+
+<div class="table-head">
+  <div></div>
+  <div>Event</div>
+  <div>Next Start (Local Time)</div>
+  <div>Remaining</div>
+  <div></div>
+</div>
+<div id="top-events"></div>
+<div class="section-title">Realms & Events</div>
+<div id="env-events"></div>
+<div class="section-title">Resets</div>
+<div id="reset-events"></div>
+<div class="section-title">Aurora Concert</div>
+<div id="concert-events"></div>
+<div class="section-title">Spirits</div>
+<div id="spirit-events"></div>
+
+<div class="settings-overlay" id="settingsOverlay">
+  <div class="settings-header">
+    <h2>Settings</h2>
+    <div class="close-btn" onclick="closeSettings()">✕</div>
+  </div>
+
+  <h3 class="preferences-title">Preferences</h3>
+  <div class="preferences-card">
+    <div class="preference-row">
+      <span class="pref-label">Language</span>
+      <span class="pref-value">English <span class="pref-arrow">›</span></span>
+    </div>
+    <div class="preference-row">
+      <span class="pref-label">Haptics/Vibration</span>
+      <div class="toggle-switch active" id="hapticToggle" onclick="this.classList.toggle('active')"></div>
+    </div>
+    <div class="preference-row" onclick="openWidgetPanel()">
+      <span class="pref-label">Add Widget</span>
+      <span class="pref-value"><span class="pref-arrow">›</span></span>
+    </div>
+  </div>
+
+  <div class="settings-subtitle">Theme</div>
+  <div class="theme-grid">
+    <div class="theme-card" onclick="setTheme('light')"><div class="theme-dot" style="background:#ff8899"></div><div class="theme-name">Light</div></div>
+    <div class="theme-card" onclick="setTheme('nature')"><div class="theme-dot" style="background:#44b8a1"></div><div class="theme-name">Nature</div></div>
+    <div class="theme-card" onclick="setTheme('dreamy')"><div class="theme-dot" style="background:#a87dc2"></div><div class="theme-name">Dreamy</div></div>
+    <div class="theme-card" onclick="setTheme('ocean')"><div class="theme-dot" style="background:#0071bc"></div><div class="theme-name">Ocean</div></div>
+    <div class="theme-card active" onclick="setTheme('dark')"><div class="theme-dot" style="background:#5ac8fa"></div><div class="theme-name">Dark</div></div>
+    <div class="theme-card" onclick="setTheme('synthwave')"><div class="theme-dot" style="background:#b82260"></div><div class="theme-name">Synthwave</div></div>
+  </div>
+</div>
+
+<!-- ===== LIVE WIDGET PANEL ===== -->
+<div class="widget-modal" id="widgetModal">
+  <div class="widget-modal-header">
+    <h3>Live Widget Preview</h3>
+    <div class="widget-close" onclick="closeWidgetPanel()">✕</div>
+  </div>
+  <div class="widget-preview-container">
+    <!-- Fully synced live widget updates automatically -->
+    <div class="live-widget">
+      <div class="widget-content">
+        <div class="widget-time-row">
+          <div class="widget-time-block">
+            <div class="widget-time-label">Sky Time</div>
+            <div class="widget-time-value" id="widget-sky">--:--:--</div>
+          </div>
+          <div class="widget-time-block">
+            <div class="widget-time-label">Local Time</div>
+            <div class="widget-time-value" id="widget-local">--:--:--</div>
+          </div>
+        </div>
+        <div class="widget-event-title">🔜 Next Events</div>
+        <div class="widget-event-list" id="widget-events">Loading...</div>
+      </div>
+    </div>
+    <div class="widget-guide-note">
+      📲 How to add to Home Screen:<br>
+      1. Tap Share ⤴️ → Add to Home Screen → Save<br>
+      2. Long press empty space on your Home Screen → Tap + → Search & select Sky Clock
+    </div>
+  </div>
+</div>
+
+<script>
+const MS_MIN = 60000, MS_HOUR = 3600000, MS_DAY = 86400000;
+
+const FIRST_GEYSER_PH = {h:3, m:5};
+const GEYSER_RUN = 10 * MS_MIN;
+const GEYSER_CYCLE = 2 * MS_HOUR;
+
+const FIRST_GRANDMA_PH = {h:3, m:35};
+const GRANDMA_RUN = 10 * MS_MIN;
+const GRANDMA_CYCLE = 2 * MS_HOUR;
+
+const FIRST_TURTLE_PH = {h:3, m:50};
+const TURTLE_RUN = 10 * MS_MIN;
+const TURTLE_CYCLE = 2 * MS_HOUR;
+
+const FIRST_FAIRY_PH = {h:23, m:5};
+const FAIRY_RUN = 10 * MS_MIN;
+const FAIRY_CYCLE = 1 * MS_HOUR;
+
+const FIRST_SUNSET_PH = {h:23, m:50};
+const SUNSET_RUN = 10 * MS_MIN;
+const SUNSET_CYCLE = 2 * MS_HOUR;
+
+const FIRST_BROOK_PH = {h:8, m:0};
+const BROOK_RUN = 10 * MS_MIN;
+const BROOK_CYCLE = 1 * MS_DAY;
+
+const FIRST_DAILY_RESET_PH = {h:15, m:0};
+const DAILY_RESET_RUN = 1 * MS_MIN;
+const DAILY_RESET_CYCLE = 1 * MS_DAY;
+
+const EDEN_NEXT = new Date(2026, 6, 26, 15, 0, 0, 0);
+const EDEN_RUN = 1 * MS_MIN;
+
+const FIRST_GRAB_SEATS_PH = {h:3, m:0};
+const GRAB_SEATS_RUN = 1 * MS_HOUR;
+const GRAB_SEATS_CYCLE = 4 * MS_HOUR;
+
+const FIRST_CONCERT_PH = {h:3, m:10};
+const CONCERT_RUN = 50 * MS_MIN;
+const CONCERT_CYCLE = 2 * MS_HOUR;
+
+const SPIRIT_NEXT = new Date(2026, 6, 30, 15, 0, 0, 0);
+const SPIRIT_END = new Date(SPIRIT_NEXT.getTime() + 7 * MS_DAY);
+
+let alertEvents = {};
+let notifiedEvents = new Set();
+
+async function requestNotifyPermission() {
+  if (!('Notification' in window)) return false;
+  const permission = await Notification.requestPermission();
+  return permission === 'granted';
+}
+
+function sendConfirmNotify(eventName) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  new Notification('Sky Clock 🕒', {
+    body: `🔔 Alert set: You’ll be notified when ${eventName} starts!`,
+    icon: 'https://cdn-icons-png.flaticon.com/128/2907/2907074.png',
+    tag: 'sky-alert-confirm'
+  });
+}
+
+function sendStartNotify(eventName) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  new Notification('Sky Clock 🕒', {
+    body: `✅ ${eventName} has started now!`,
+    icon: 'https://cdn-icons-png.flaticon.com/128/2907/2907074.png',
+    tag: 'sky-event-start'
+  });
+}
+
+function toggleBell(eventName, startTs) {
+  requestNotifyPermission();
+  if (alertEvents[eventName]) {
+    delete alertEvents[eventName];
+    notifiedEvents.delete(`${eventName}-${startTs}`);
+  } else {
+    alertEvents[eventName] = startTs;
+    sendConfirmNotify(eventName);
+  }
+}
+
+function checkAlerts() {
+  const nowTs = Date.now();
+  Object.entries(alertEvents).forEach(([name, startTs]) => {
+    const eventKey = `${name}-${startTs}`;
+    if (nowTs >= startTs && !notifiedEvents.has(eventKey)) {
+      sendStartNotify(name);
+      notifiedEvents.add(eventKey);
+    }
+  });
+}
+
+function openSettings(){document.getElementById('settingsOverlay').style.display='flex'}
+function closeSettings(){document.getElementById('settingsOverlay').style.display='none'}
+function openWidgetPanel(){document.getElementById('widgetModal').style.display='flex'}
+function closeWidgetPanel(){document.getElementById('widgetModal').style.display='none'}
+function setTheme(name){
+  document.body.className = `theme-${name}`;
+  document.querySelectorAll('.theme-card').forEach(c=>c.classList.remove('active'));
+  event.currentTarget.closest('.theme-card').classList.add('active');
+}
+
+function getSkyNow(){
+  return new Date(new Date().toLocaleString('en-US', {timeZone: 'America/Los_Angeles'}));
+}
+function getLocalNow(){return new Date()}
+function fmtFullTime(d){return d.toTimeString().slice(0,8)}
+
+function fmtTimeFull(dateObj) {
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const h = String(dateObj.getHours()).padStart(2, '0');
+  const m = String(dateObj.getMinutes()).padStart(2, '0');
+  return `${months[dateObj.getMonth()]} ${dateObj.getDate()} · ${h}:${m}`;
+}
+
+function fmtRemaining(ms, isGrandmaLive = false) {
+  if (ms <= 0) return "Ended";
+  const totalSeconds = Math.floor(ms / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const h = Math.floor((totalSeconds % 86400) / 3600);
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = totalSeconds % 60;
+  
+  if (isGrandmaLive) return `${m}m ${s}s`;
+  if (days > 0) return `${days}d ${h}h ${m}m`;
+  if (h > 0) return `${h}h ${m}m ${s}s`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+
+function getNextAnyCycle(baseTime, cycleMs, runMs) {
+  const nowTs = getLocalNow().getTime();
+  const base = new Date();
+  base.setHours(baseTime.h, baseTime.m, 0, 0);
+  let startTs = base.getTime();
+  while (startTs < nowTs) startTs += cycleMs;
+  const endTs = startTs + runMs;
+  const nextStartTs = startTs + cycleMs;
+  return { startTs, endTs, nextStartTs, startDate: new Date(startTs) };
+}
+
+function makeEvent(name, startTs, endTs, startDate, nextStartTs){
+  const nowTs = getLocalNow().getTime();
+  const isActive = nowTs >= startTs && nowTs < endTs;
+  const isGrandma = name === "Grandma";
+  const bellActive = !!alertEvents[name];
+
+  let remainingMs;
+  if (nowTs < startTs) remainingMs = startTs - nowTs;
+  else if (isActive) remainingMs = endTs - nowTs;
+  else remainingMs = nextStartTs - nowTs;
+
+  return {
+    name, isActive, remainingMs,
+    html: `<div class="event-item">
+      <div class="star" onclick="this.classList.toggle('active')">☆</div>
+      <div>
+        <div class="event-name">${name}</div>
+        <div class="event-sub">${fmtTimeFull(startDate)}</div>
+      </div>
+      <div class="next-time">${fmtTimeFull(startDate)}</div>
+      <div class="remaining">
+        <span class="remaining-text ${isActive?'active':''}">${fmtRemaining(remainingMs, isGrandma && isActive)}</span>
+        <span class="current-badge" style="display:${isActive?'inline-block':'none'}">current</span>
+        <span class="bell-icon" style="display:${isActive?'inline-block':'none'}">🔔</span>
+      </div>
+      <div class="bell-wrapper">
+        <div class="bell ${bellActive?'active':''}" onclick="toggleBell('${name}', ${startTs})">🔔</div>
+      </div>
+    </div>`,
+    timeUntil: startTs - nowTs
+  };
+}
+
+function renderSortedEvents(containerId, events){
+  events.sort((a,b)=> a.isActive ? -1 : b.isActive ? 1 : a.timeUntil - b.timeUntil);
+  document.getElementById(containerId).innerHTML = events.map(e=>e.html).join('');
+  return events;
+}
+
+function updateAll(){
+  checkAlerts();
+  const sn = getSkyNow();
+  const ln = getLocalNow();
+  const skyFmt = fmtFullTime(sn);
+  const localFmt = fmtFullTime(ln);
+
+  // Update main page
+  document.getElementById('sky-time').textContent = skyFmt;
+  document.getElementById('local-time').textContent = localFmt;
+  // Update widget preview LIVE
+  document.getElementById('widget-sky').textContent = skyFmt;
+  document.getElementById('widget-local').textContent = localFmt;
+
+  const geyser = getNextAnyCycle(FIRST_GEYSER_PH, GEYSER_CYCLE, GEYSER_RUN);
+  const grandma = getNextAnyCycle(FIRST_GRANDMA_PH, GRANDMA_CYCLE, GRANDMA_RUN);
+  const turtle = getNextAnyCycle(FIRST_TURTLE_PH, TURTLE_CYCLE, TURTLE_RUN);
+  const fairy = getNextAnyCycle(FIRST_FAIRY_PH, FAIRY_CYCLE, FAIRY_RUN);
+  const sunset = getNextAnyCycle(FIRST_SUNSET_PH, SUNSET_CYCLE, SUNSET_RUN);
+  const brook = getNextAnyCycle(FIRST_BROOK_PH, BROOK_CYCLE, BROOK_RUN);
+  const dailyReset = getNextAnyCycle(FIRST_DAILY_RESET_PH, DAILY_RESET_CYCLE, DAILY_RESET_RUN);
+  const eden = {startTs: EDEN_NEXT.getTime(), endTs: EDEN_NEXT.getTime()+EDEN_RUN, nextStartTs: EDEN_NEXT.getTime()+7*MS_DAY, startDate: EDEN_NEXT};
+  const grabSeats = getNextAnyCycle(FIRST_GRAB_SEATS_PH, GRAB_SEATS_CYCLE, GRAB_SEATS_RUN);
+  const concert = getNextAnyCycle(FIRST_CONCERT_PH, CONCERT_CYCLE, CONCERT_RUN);
+  const spirit = {startTs: SPIRIT_NEXT.getTime(), endTs: SPIRIT_END.getTime(), nextStartTs: SPIRIT_NEXT.getTime(), startDate: SPIRIT_NEXT};
+
+  const topEvents = renderSortedEvents('top-events', [
+    makeEvent("Sanctuary Geyser", geyser.startTs, geyser.endTs, geyser.startDate, geyser.nextStartTs),
+    makeEvent("Grandma", grandma.startTs, grandma.endTs, grandma.startDate, grandma.nextStartTs),
+    makeEvent("Turtle", turtle.startTs, turtle.endTs, turtle.startDate, turtle.nextStartTs)
+  ]);
+
+  renderSortedEvents('env-events', [
+    makeEvent("Fairy Ring", fairy.startTs, fairy.endTs, fairy.startDate, fairy.nextStartTs),
+    makeEvent("Sunset/Sunrise Switch", sunset.startTs, sunset.endTs, sunset.startDate, sunset.nextStartTs),
+    makeEvent("Forest Brook", brook.startTs, brook.endTs, brook.startDate, brook.nextStartTs)
+  ]);
+
+  renderSortedEvents('reset-events', [
+    makeEvent("Daily Reset", dailyReset.startTs, dailyReset.endTs, dailyReset.startDate, dailyReset.nextStartTs),
+    makeEvent("Eye of Eden Opens", eden.startTs, eden.endTs, eden.startDate, eden.nextStartTs)
+  ]);
+
+  renderSortedEvents('concert-events', [
+    makeEvent("Grab Seats", grabSeats.startTs, grabSeats.endTs, grabSeats.startDate, grabSeats.nextStartTs),
+    makeEvent("Concert Starts", concert.startTs, concert.endTs, concert.startDate, concert.nextStartTs)
+  ]);
+
+  renderSortedEvents('spirit-events', [
+    makeEvent("Traveling Spirit", spirit.startTs, spirit.endTs, spirit.startDate, spirit.nextStartTs)
+  ]);
+
+  // Update widget event list LIVE
+  const widgetList = topEvents.slice(0,3).map(e => {
+    const status = e.isActive ? "🔴 LIVE" : fmtRemaining(e.remainingMs);
+    return `• ${e.name}: ${status}`;
+  }).join('<br>');
+  document.getElementById('widget-events').innerHTML = widgetList;
+}
+
+requestNotifyPermission();
+updateAll();
+setInterval(updateAll, 1000);
+</script>
+</body>
+</html>
